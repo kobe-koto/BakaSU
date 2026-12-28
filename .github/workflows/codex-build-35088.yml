@@ -1,0 +1,31 @@
+name: Codex manager build 35088
+on:
+  workflow_dispatch:
+jobs:
+  manager:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workflow branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout exact ReSukiSU 35088 source
+        run: git checkout --detach 746686390b0cf2256818a97b2f620eadbd079995
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate temporary signing key
+        working-directory: manager
+        run: |
+          keytool -genkeypair -alias local-build -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=ReSukiSU 35088 Reproducible Build" -storepass android -keypass android -keystore local-build.jks
+          { echo KEYSTORE_PASSWORD=android; echo KEY_ALIAS=local-build; echo KEY_PASSWORD=android; echo KEYSTORE_FILE=local-build.jks; } >> gradle.properties
+      - name: Build release manager APK
+        working-directory: manager
+        run: ./gradlew assembleRelease -Pcommit=746686390b0cf2256818a97b2f620eadbd079995
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReSukiSU-manager-35088-custom-signed
+          path: manager/app/build/outputs/apk/release/*.apk
